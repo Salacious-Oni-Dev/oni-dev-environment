@@ -125,6 +125,17 @@ namespace Doorstop
 				Entrypoint.Log("kprofiler: install failed: " + ex);
 			}
 
+			// A video's sound ends with its screen (VideoAudioStop.cs): the intro short no longer
+			// plays over an auto-resumed save.
+			try
+			{
+				VideoAudioStop.Install(harmony);
+			}
+			catch (Exception ex)
+			{
+				Entrypoint.Log("videoaudio: install failed: " + ex);
+			}
+
 			// The boot skips are on by default -- making a test spin-up cheap is what this
 			// assembly is for. `devpatch_fastboot.off` next to the exe puts the stock boot back.
 			if (!System.IO.File.Exists("devpatch_fastboot.off"))

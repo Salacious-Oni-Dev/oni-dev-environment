@@ -23,15 +23,25 @@ the replacement simulation library needs `OniFramework` together with `OniFramew
 it is built on; a mod that does not needs only `OniFramework.Library` 1.3 or later, and runs on the
 game's own `SimDLL.dll`.
 
-**Status: alpha.**
+**Status: beta.**
 
-## Alpha 2 (current release)
+## Beta 1 (current release)
 
-Alpha 2 (`0.1.0-alpha.2`) is the SDK's current release. This repository did not change in it; its
-latest version is [0.1.0-alpha.1](CHANGELOG.md).
+Beta 1 (`0.1.0-beta.1`) targets U60, build 764025, Spaced Out. The development patches follow the
+game's reshaped profiler, so a scripted profile from `settings.yml` captures again on this build;
+the same source still builds against the previous build. A video's sound now ends with its
+screen, so the intro short no longer plays over a save that the copy resumes at boot.
+[LIVEDEV.md](LIVEDEV.md) is new: it sets up LiveDev, hot reload for mod code, on a development
+copy. The [changelog](CHANGELOG.md) has the details.
 
-[Release notes](https://github.com/Salacious-Oni-Dev/oni-sdk-docs/releases/tag/v0.1.0-alpha.2) ·
-[What is in Alpha 2, and its known limitations](https://github.com/Salacious-Oni-Dev/oni-sdk-docs/blob/main/NEXT-ALPHA.md#alpha-2)
+[Release notes](https://github.com/Salacious-Oni-Dev/oni-dev-environment/releases/tag/v0.1.0-beta.1)
+
+## Alpha 2
+
+Alpha 2 (`0.1.0-alpha.2`) is an earlier SDK release. See the changelog for repository history.
+
+[Changelog](CHANGELOG.md) ·
+[Release notes](https://github.com/Salacious-Oni-Dev/oni-sdk-docs/releases/tag/v0.1.0-alpha.2)
 
 ## Why use it
 

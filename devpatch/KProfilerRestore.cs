@@ -132,13 +132,34 @@ namespace Doorstop
 			// The frame tick is the one patch made here: it is not on Game, and it is the main-thread
 			// place the sections get patched from (see PATCH SHAPE AND TIMING).
 			sectionHarmony = harmony;
-			if (!TryPatch(harmony, typeof(KProfilerBegin), "TickScriptedProfile", Hook(nameof(FrameTickPrefix)), null))
+			// Klei build 764025 (U60) reshaped KProfilerBegin: the end-of-frame tick is `Tick` (it was
+			// `TickScriptedProfile`), and the static OnStartCapture / OnStopCapture delegates are gone.
+			// A scripted profile now runs through KProfilerBegin.scriptedProfile, which
+			// PerformanceCaptureMonitor sets to a driver that calls its own StartCapture / StopCapture.
+			// Both shapes are looked up by name, so one source builds against either build.
+			string frameTick = AccessTools.Method(typeof(KProfilerBegin), "TickScriptedProfile") != null ? "TickScriptedProfile" : "Tick";
+			if (!TryPatch(harmony, typeof(KProfilerBegin), frameTick, Hook(nameof(FrameTickPrefix)), null))
 			{
 				Entrypoint.Log("kprofiler: no frame tick, restore off");
 				return;
 			}
-			KProfilerBegin.OnStartCapture = (System.Action)Delegate.Combine(KProfilerBegin.OnStartCapture, new System.Action(() => Start("scripted")));
-			KProfilerBegin.OnStopCapture = (System.Action)Delegate.Combine(KProfilerBegin.OnStopCapture, new System.Action(Stop));
+			FieldInfo onStartCapture = typeof(KProfilerBegin).GetField("OnStartCapture", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+			FieldInfo onStopCapture = typeof(KProfilerBegin).GetField("OnStopCapture", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+			if (onStartCapture != null && onStopCapture != null)
+			{
+				onStartCapture.SetValue(null, Delegate.Combine((Delegate)onStartCapture.GetValue(null), new System.Action(ScriptedStartPrefix)));
+				onStopCapture.SetValue(null, Delegate.Combine((Delegate)onStopCapture.GetValue(null), new System.Action(ScriptedStopPrefix)));
+			}
+			else
+			{
+				Type monitor = AccessTools.TypeByName("PerformanceCaptureMonitor");
+				bool startHooked = TryPatch(harmony, monitor, "StartCapture", Hook(nameof(ScriptedStartPrefix)), null);
+				bool stopHooked = TryPatch(harmony, monitor, "StopCapture", Hook(nameof(ScriptedStopPrefix)), null);
+				if (!startHooked || !stopHooked)
+				{
+					Entrypoint.Log("kprofiler: no scripted-profile hooks, the settings.yml scripted profile will not capture");
+				}
+			}
 			// Closing the game with a capture running would leave the file cut off mid-record and
 			// without its string table, so every name would read as a hex id.
 			Application.quitting += Quitting;
@@ -262,6 +283,16 @@ namespace Doorstop
 			string dir = Path.GetFullPath(Path.Combine("DevData", "kprofile"));
 			Directory.CreateDirectory(dir);
 			return Path.Combine(dir, System.DateTime.Now.ToString("yyyyMMdd-HHmmss") + suffix + ".kprof");
+		}
+
+		private static void ScriptedStartPrefix()
+		{
+			Start("scripted");
+		}
+
+		private static void ScriptedStopPrefix()
+		{
+			Stop();
 		}
 
 		private static void Start(string reason)
